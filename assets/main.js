@@ -41,7 +41,7 @@ if(au&&snd&&TR.length){
   let i=-1,muted=localStorage.getItem('shurupov-muted')==='1';
   const LOUD=-32;let ramp=0;      // quiet background
   au.volume=0;au.preload='auto';
-  const fade=()=>{clearInterval(ramp);const v=Math.min(.2,Math.pow(10,(LOUD-(TR[i].lufs??-9))/20));ramp=setInterval(()=>{au.volume=Math.min(v,au.volume+v/24);if(au.volume>=v)clearInterval(ramp);},50);};
+  const fade=()=>{clearInterval(ramp);const v=Math.min(.05,Math.pow(10,(LOUD-(TR[i].lufs??-9))/20));ramp=setInterval(()=>{au.volume=Math.min(v,au.volume+v/24);if(au.volume>=v)clearInterval(ramp);},50);};
   const pick=()=>{
     const last=+(localStorage.getItem('shurupov-last')??-1);
     let k;do{k=Math.floor(Math.random()*TR.length);}while(TR.length>1&&(k===last||k===i));

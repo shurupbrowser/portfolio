@@ -29,7 +29,7 @@ const aniso=Math.min(8,gl.capabilities.getMaxAnisotropy());
 const srcs={},texP=[];
 const tex=(n,srgb,rx=1,ry=rx)=>{const t=new T.Texture();t.flipY=false;let e=srcs[n];if(!e){e=srcs[n]={s:new T.Source(null),l:[]};man.itemStart(n);texP.push(fetch(BASE+n+'.webp').then(r=>r.blob()).then(b=>createImageBitmap(b,{imageOrientation:n==='hair'?'none':'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'})).then(i=>{e.s.data=i;e.l.forEach(q=>{q.needsUpdate=true;});}).catch(()=>{}).finally(()=>man.itemEnd(n)));}t.source=e.s;e.l.push(t);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=aniso;if(srgb)t.colorSpace=T.SRGBColorSpace;return t;};
 const draco=new DRACOLoader(man).setDecoderPath(new URL('./lib/three/draco/',import.meta.url).href);draco.preload();
-const gltfP=new GLTFLoader(man).setDRACOLoader(draco).loadAsync(BASE+'me.glb');
+const gltfP=new GLTFLoader(man).setDRACOLoader(draco).loadAsync(BASE+'me.glb'+new URL(import.meta.url).search);
 const hP=fetch(BASE+'planet-height.bin').then(r=>r.arrayBuffer()),eP=fetch(BASE+'env.bin').then(r=>r.arrayBuffer());
 
 // ---------- light room for reflections
@@ -72,11 +72,13 @@ const ns=k=>new T.Vector2(k,k);
 const blink={eL:{value:V()},eR:{value:V()},b:{value:0},j:{value:0},mC:{value:V(0,1.1995,-.158)}};      // mC: mouth line in bind space (found from the lip tint)
 const lid=m=>{m.onBeforeCompile=q=>{Object.assign(q.uniforms,{eL:blink.eL,eR:blink.eR,bk:blink.b,jy:blink.j,mC:blink.mC});q.vertexShader=q.vertexShader.replace('#include <common>',`#include <common>
  uniform vec3 eL,eR;uniform float bk;vec3 lidm(vec3 p){vec3 e=distance(p,eL)<distance(p,eR)?eL:eR;vec3 d=p-e;float r=length(d);if(r>.0235||d.z>-.002)return p;float a=atan(d.y,-d.z);float w=smoothstep(-.06,.10,a)*(1.-smoothstep(.42,1.05,a))*(1.-smoothstep(.0150,.0235,r))*(1.-smoothstep(.0118,.0165,abs(d.x)));float t=-bk*w*max(0.,.62-abs(d.x)*14.);float c=cos(t),s=sin(t);float fy=-d.z*s+d.y*c,fz=-d.z*c-d.y*s;return e+vec3(d.x,fy,-fz-.0007*bk*w);}
- uniform float jy;uniform vec3 mC;
+ uniform float jy;uniform vec3 mC;attribute float mi;varying float vMi;
  vec3 joym(vec3 p){if(jy<.001)return p;vec3 d=p-mC;if(abs(d.y)>.07||abs(d.x)>.075||d.z>.03)return p;float ax=abs(d.x),sx=sign(d.x);
-  float wm=exp(-(d.x*d.x/.0009+d.y*d.y/.0004)),wc=exp(-((ax-.024)*(ax-.024)/.00014+(d.y+.001)*(d.y+.001)/.0002)),wl=(1.-smoothstep(.016,.027,ax))*exp(-d.y*d.y/.00008)*step(d.z,.012),wk=exp(-((ax-.036)*(ax-.036)/.00026+(d.y-.03)*(d.y-.03)/.00026));
+  float wm=exp(-(d.x*d.x/.0009+d.y*d.y/.0004)),wc=exp(-((ax-.024)*(ax-.024)/.00014+(d.y+.001)*(d.y+.001)/.0002)),wl=(1.-smoothstep(.016,.027,ax))*exp(-d.y*d.y/.00008),wk=exp(-((ax-.036)*(ax-.036)/.00026+(d.y-.03)*(d.y-.03)/.00026));
   float cu=min(ax/.025,1.15);cu*=cu;float wb=exp(-d.y*d.y/.00022)*(1.-smoothstep(.026,.036,ax));
-  vec3 o=vec3(d.x*.24*wm+sx*.0040*wc,.0060*wc+.0075*cu*wb+.0048*wk+wl*(d.y>0.?.0044:-.0040)*smoothstep(0.,.0016,abs(d.y)),.0045*wc+.0030*cu*wb-.0024*wk+.0085*wl*exp(-d.y*d.y/.000005));return p+o*jy;}`).replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=joym(lidm(transformed));');};return m;};
+  vec3 o=vec3(d.x*.24*wm+sx*.0040*wc,.0060*wc+.0075*cu*wb+.0048*wk+wl*(d.y>.0004?.0044:-.0040)*smoothstep(0.,.0007,abs(d.y-.0004)),.0045*wc+.0030*cu*wb-.0024*wk);return p+o*jy*mix(1.,1.-smoothstep(.016,.030,d.z),mi);}`).replace('#include <begin_vertex>','#include <begin_vertex>\nvMi=mi;transformed=joym(lidm(transformed));');
+ // the inside of the mouth is dark and wet, not skin
+ q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying float vMi;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.042,.036),smoothstep(.15,.9,vMi));').replace('#include <opaque_fragment>','outgoingLight*=mix(1.,.62,smoothstep(.15,.9,vMi));\n#include <opaque_fragment>');};return m;};
 const hairV={value:V()};
 const MATS={
  skin:lid(S(0xffffff,.56,0,{normalMap:tex('skin-n',false,26),normalScale:ns(.06),envMapIntensity:.8})),
@@ -170,14 +172,25 @@ world.updateMatrixWorld(true);
 const inv=new T.Matrix4().copy(me.matrixWorld).invert(),rest={};
 for(const n in bones){const b=bones[n],m=new T.Matrix4().multiplyMatrices(inv,b.matrixWorld),p=V(),q=new T.Quaternion(),s=V();m.decompose(p,q,s);rest[n]={p,q,lq:b.quaternion.clone(),lp:b.position.clone()};}
 blink.eL.value.copy(rest.eyeL.p);blink.eR.value.copy(rest.eyeR.p);
-// teeth for the hello grin: an arc behind the lips, skinned to the head so it moves with it; hidden unless I grin
-let teeth=null;{const sk=human.find(h=>h.name==='human__skin');if(sk&&bones.head){const hi=sk.skeleton.bones.indexOf(bones.head),M=blink.mC.value,N=24,pos=[],uv=[],idx=[],col=[];
- const band=(R,z0,y0,y1,a0,c)=>{const b=pos.length/3;for(let i=0;i<=N;i++){const a=-a0+2*a0*i/N,x=Math.sin(a)*R,z=z0+R*(1-Math.cos(a));for(const y of [y0,y1]){pos.push(x,M.y+y,z);uv.push(i/N,y===y0?0:1);col.push(...c);}if(i<N){const k=b+i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3);}}};
- band(.026,M.z+.0100,-.0058,.0058,.78,[.13,.04,.04]);band(.026,M.z+.0056,-.0026,.0044,.54,[1,1,1]);band(.025,M.z+.0070,-.0058,-.0030,.44,[.82,.80,.76]);
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
- const n=pos.length/3;geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(new Array(n*4).fill(0).map((_,i)=>i%4?0:hi),4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(new Array(n*4).fill(0).map((_,i)=>i%4?0:1),4));
- const c=document.createElement('canvas');c.width=256;c.height=16;const x=c.getContext('2d');x.fillStyle='#f3efe6';x.fillRect(0,0,256,16);x.fillStyle='rgba(120,100,90,.55)';for(let i=1;i<14;i++){const u=128+(i-7)*(i<7?17:17)*(1+Math.abs(i-7)*.04);x.fillRect(u,0,1.4,16);}
- const mt=new T.MeshStandardMaterial({map:new T.CanvasTexture(c),vertexColors:true,roughness:.32,side:T.DoubleSide});mt.map.colorSpace=T.SRGBColorSpace;
+// the head has a real mouth cavity: mark its inside (for its colour) and stand real teeth in it, behind the lips, so the lips cover them from any side
+let teeth=null;{const sk=human.find(h=>h.name==='human__skin');if(sk&&bones.head){const hi=sk.skeleton.bones.indexOf(bones.head),M=blink.mC.value,P=sk.geometry.attributes.position,ix=sk.geometry.index;
+ {const n=P.count,rp=new Int32Array(n).fill(-1),D=i=>[(P.getX(i)-M.x)*1e3,(P.getY(i)-M.y)*1e3,(P.getZ(i)-M.z)*1e3],hash=new Map(),adj=new Map();let seed=-1,bd=1e9;
+  for(let i=0;i<n;i++){const d=D(i);if(Math.abs(d[0])>42||d[1]<-26||d[1]>46||d[2]>98||d[2]<-19)continue;const k=(Math.round((d[0]+50)*100)*1e4+Math.round((d[1]+50)*100))*12000+Math.round((d[2]+20)*100);const h=hash.get(k);if(h===undefined){hash.set(k,i);rp[i]=i;const q=Math.hypot(d[0],d[1]-6.1,d[2]-3.2);if(q<bd){bd=q;seed=i;}}else rp[i]=h;}
+  const add=(a,b)=>{const q=adj.get(a);if(q)q.push(b);else adj.set(a,[b]);};
+  for(let t=0;t<ix.count;t+=3){const a=rp[ix.getX(t)],b=rp[ix.getX(t+1)],c=rp[ix.getX(t+2)];if(a<0||b<0||c<0)continue;add(a,b);add(b,a);add(b,c);add(c,b);add(a,c);add(c,a);}
+  const seen=new Set([seed]),st=[seed];while(st.length&&seen.size<3000){for(const b of adj.get(st.pop())||[]){if(seen.has(b))continue;const d=D(b),ax=Math.abs(d[0]);if(Math.abs(d[1])<4&&d[2]<2.5+.0265*ax*ax*(ax>10?.95:.25))continue;seen.add(b);st.push(b);}}
+  const mi=new Float32Array(n);if(seen.size<3000)for(let i=0;i<n;i++)if(rp[i]>=0&&seen.has(rp[i]))mi[i]=1;sk.geometry.setAttribute('mi',new T.BufferAttribute(mi,1));if(DBG)W.mouthN=seen.size;}
+ const pos=[],col=[],idx=[],N=8,zc=(x,z0)=>z0+.0135*x*x+.00004*x**4+(z0>8?6*Math.exp(-((x-24)**2)/140):5.4*Math.exp(-((x-28)**2)/90));
+ const row=(ws,up,z0,edge,root,lift)=>{for(const sd of [-1,1]){let x=0;for(let t=0;t<ws.length;t++){const w=ws[t],sl=Math.hypot(1,.027*x+.00016*x**3),x1=x+w/sl,cx=(x+x1)/2,hw=(x1-x)/2*.99;x=x1;const b=pos.length/3;
+   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const u=i/N*2-1,v=j/N,au=Math.abs(u),px=cx+u*hw*(1-.10*v*v),rnd=(t<2?.55:1.1)*au**5*(1-v)**3,y=edge[t]+(root-edge[t])*v,lf=lift*(px/25)**2;
+    pos.push(M.x+sd*px*1e-3,M.y+(y+(up?rnd:-rnd)+lf)*1e-3,M.z+(zc(px,z0)-.7*(1-au**3)*Math.sin(.5+v*2.1)+1.1*au**8)*1e-3);
+    const k=(1-.34*au**10)*(1-.45*Math.min(1,(px/26)**2))*(v<.12?.93+v*.6:1),g=v*v*.16;col.push(.93*k,(.90-g*.5)*k,(.83-g)*k);
+    if(i<N&&j<N){const a=b+j*(N+1)+i,c=a+N+1;(sd>0)===up?idx.push(a,c,a+1,a+1,c,c+1):idx.push(a,a+1,c,a+1,c+1,c);}}}}};
+ row([8.4,6.5,7.4,6.8,6.6],true,5.0,[-2.3,-1.7,-2.1,-1.3,-1],12,7);row([5.3,5.7,6.6,6.6],false,11.6,[-2.7,-2.7,-2.6,-2.9],-5.5,9);
+ const geo=new T.BufferGeometry(),n=pos.length/3;geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
+ {const nn=geo.attributes.normal;let s=0;for(let i=0;i<n;i++)s+=nn.getZ(i);if(DBG)W.toothNz=s/n;}
+ geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(new Array(n*4).fill(0).map((_,i)=>i%4?0:hi),4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(new Array(n*4).fill(0).map((_,i)=>i%4?0:1),4));
+ const mt=new T.MeshStandardMaterial({vertexColors:true,roughness:.28,side:T.DoubleSide,envMapIntensity:.8});
  teeth=new T.SkinnedMesh(geo,mt);teeth.frustumCulled=false;teeth.visible=false;teeth.position.copy(sk.position);teeth.quaternion.copy(sk.quaternion);teeth.scale.copy(sk.scale);sk.parent.add(teeth);teeth.bind(sk.skeleton,sk.bindMatrix);}}
 const QT=()=>new T.Quaternion(),tmpQ=QT(),tmpQ2=QT(),mW=new T.Matrix4(),X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1);
 const mPos=(b,o)=>{mW.copy(me.matrixWorld).invert();return o.setFromMatrixPosition(b.matrixWorld).applyMatrix4(mW);};
@@ -332,7 +345,7 @@ function adapt(ms){if(DBG&&qs.has('noadapt'))return;if(ms>120){acc=cnt=0;skip=8;
  else if(m<17.6){if(++retry>60){retry=0;top=1;}if(scale<top&&++calmN>5){calmN=0;scale=Math.min(top,scale*1.1);size();}}else calmN=0;}
 
 // ---------- every frame
-const colA=new T.Color(),head=QT(),ptr=V(),mPt=V(),mOff=V(),qY=QT(),qX=QT(),look={y:0,p:0,ey:0,ep:0},sac={y:0,p:0,t:0},gzP=V(),gzG=V(),gzD=V(),gzQ=QT(),gzA=QT(),gzB=QT(),gzI=QT();let seeW=0;const GEST={c:-1.4,s:.26,t:1.1};if(DBG)W.GEST=GEST;let time=0,blinkT=2,beat=0,tap=[0,0,0,0,0],tapN=0,landed=A.fall>2,frame=0,wk=0;
+const colA=new T.Color(),head=QT(),ptr=V(),mPt=V(),mOff=V(),qY=QT(),qX=QT(),look={y:0,p:0,ey:0,ep:0},sac={y:0,p:0,t:0},gzP=V(),gzG=V(),gzD=V(),gzQ=QT(),gzA=QT(),gzB=QT(),gzI=QT();let seeW=0;const GEST={c:-1.4,s:-.6,m:.11,t:0,ts:-.7,st:[.16,.26,.18]};if(DBG)W.GEST=GEST;let time=0,blinkT=2,beat=0,tap=[0,0,0,0,0],tapN=0,landed=A.fall>2,frame=0,wk=0;
 // critically damped: starts softly, stops softly, no jerk when the target jumps
 const damp=(o,k,to,st,dt)=>{const w=2/st,x=w*dt,e=1/(1+x+.48*x*x+.235*x*x*x),c=o[k]-to,vk='_'+k,t=((o[vk]||0)+w*c)*dt;o[vk]=((o[vk]||0)-w*t)*e;o[k]=to+(c+t)*e;};
 const hp=V(),hl=V(),hlv=V(),hq0=QT();let hairOn=false,lean=0,leanT=0,leanN=3,side=1,lastM=0,foot=0,hx=0,hxT=0,shake=0,hello=false;
@@ -375,7 +388,7 @@ function step(dt){
  const ny=look.y,np=look.p-nod*beat*.20-ff*.1;turn('neck',Y,ny*.4);turn('neck',X,np*.4);turn('head',Y,ny*.6);turn('head',X,np*.6+Math.sin(time*.5)*.012-la0*.75);turn('head',Z,Math.sin(time*.37)*.006+grv*.034);
  for(const q of ['eyeL','eyeR']){turn(q,Y,clamp(look.ey,-.55,.55));turn(q,X,clamp(look.ep,-.35,.3));}
  // hello: a wide grin with the eyes shut, the head tipped a little
- const jy=A.wave<2.9&&!calm?sm(Math.min(A.wave/.3,(2.9-A.wave)/.55)):0;blink.j.value=jy;if(teeth)teeth.visible=jy>.3;if(jy){turn('head',Z,jy*.07);turn('head',X,-jy*.04);}
+ const jy=A.wave<2.9&&!calm?sm(Math.min(A.wave/.3,(2.9-A.wave)/.55)):0;blink.j.value=jy;if(teeth)teeth.visible=jy>.05;if(jy){turn('head',Z,jy*.07);turn('head',X,-jy*.04);}
  blinkT-=dt;if(blinkT<-.17)blinkT=1.6+Math.random()*3.6;blink.b.value=Math.max(jy,blinkT<0&&!calm?Math.sin(clamp(-blinkT/.17,0,1)*Math.PI):0);
  me.updateMatrixWorld(true);
  // looking at the visitor: each eye aims at the camera itself, so the two meet on it instead of staring past
@@ -395,7 +408,7 @@ function step(dt){
  reach('L',tL,L.pole,hqL);reach('R',tR,Rr.pole,null);
  const open=Math.max(ff,A.wave<2.9?1:0);L.f.forEach((f,i)=>f.forEach((q,j)=>{turn(q.n,q.ax,i<4?-(tap[i]*[.26,.10,.06][j])+open*[.2,.32,.24][j]:0);}));
  // hello sign: index and middle up and apart, ring and pinky tucked, thumb out
- if(jy){const G=GEST;L.f.forEach((f,i)=>f.forEach((q,j)=>{if(i===2||i===3)turn(q.n,q.ax,jy*G.c*[1.1,1.5,1.1][j]);if(i===4)turn(q.n,q.ax,jy*G.t*[1,.6,.4][j]);}));turn(L.f[0][0].n,Y,jy*G.s);turn(L.f[1][0].n,Y,-jy*G.s*.4);turn(L.f[3][0].n,Y,-jy*G.s*.5);}
+ if(jy){const G=GEST;L.f.forEach((f,i)=>f.forEach((q,j)=>{if(i===2||i===3)turn(q.n,q.ax,jy*G.c*[1.1,1.5,1.1][j]);if(i===4)turn(q.n,q.ax,jy*G.t*[1,.6,.4][j]);if(i<2)turn(q.n,q.ax,jy*G.st[j]);}));turn(L.f[0][0].n,Y,jy*G.s);turn(L.f[1][0].n,Y,jy*G.m);turn(L.f[4][0].n,Y,jy*G.ts);turn(L.f[3][0].n,Y,-jy*G.s*.5);}
  A.click=Math.max(0,A.click-dt);if(!calm&&Math.random()<dt*.35)A.click=Math.max(A.click,.14);const ck=A.click>0?Math.abs(Math.sin(A.click*22)):0;turn('f11R',Rr.f[0][1].ax,-ck*.09);if(la<.5)Rr.f.forEach((f,i)=>i<4&&f.forEach((q,j)=>turn(q.n,q.ax,(1-la)*[.10,.26,.20][j])));if(ff)Rr.f.forEach((f,i)=>i<4&&f.forEach((q,j)=>turn(q.n,q.ax,ff*[.15,.25,.2][j])));
  if(ff)for(const s of ['L','R']){turn('thigh'+s,X,ff*-.35);turn('shin'+s,X,ff*.5+Math.sin(time*7+(s==='L'?0:2))*.12*ff);}
  me.updateMatrixWorld(true);
