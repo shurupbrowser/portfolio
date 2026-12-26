@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-a5VAPvBP0+i61hd3dq1XSgxPGsMRAaFOm7uPVSBmThc=' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shurupov — браузер Shurupov и видеоредактор Shurupov Clip</title>
+<meta name="description" content="Мои программы: браузер Shurupov на Chromium и видеоредактор Shurupov Clip на Rust. И два ролика про них.">
+<meta name="theme-color" content="#07060d">
+<link rel="icon" href="assets/img/mark.png">
+<script type="importmap">{"imports":{"three":"./assets/lib/three/three.module.min.js"}}</script>
+<link rel="modulepreload" href="assets/lib/three/three.module.min.js">
+<link rel="modulepreload" href="assets/lib/three/three.core.min.js">
+<link rel="stylesheet" href="assets/site.css">
+<noscript><style>.system{display:block!important}</style></noscript>
+</head>
+<body>
+<a class="skip" href="#programs">К проектам</a>
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="index.html"><img src="assets/img/mark.png" alt="">Shurupov</a>
+    <nav aria-label="Разделы">
+      <a href="#programs">Проекты</a>
+      <a href="#films">Ролики</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero" aria-label="Живая 3D-сцена: я сижу за компьютером на маленькой планете. Её можно крутить и приближать">
+  <h1 class="sr">Shurupov: браузер и видеоредактор</h1>
+  <picture><source media="(max-aspect-ratio:3/4)" srcset="assets/world/poster-2.webp"><img class="world-first" src="assets/world/poster-1.webp" alt="" fetchpriority="high"></picture>
+  <canvas class="world-c" tabindex="0" role="img" aria-label="Планета. Стрелки поворачивают, плюс и минус меняют расстояние"></canvas>
+  <div class="world-load" aria-hidden="true"><i></i></div>
+  <div class="world-tip" aria-hidden="true"></div>
+  <p class="world-hint" aria-live="polite">Крути планету. Приблизь, и увидишь, что я делаю. Отдали, и увидишь проекты</p>
+  <div class="world-ui">
+    <div class="world-zoom">
+      <button type="button" class="world-out" aria-label="Дальше"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+      <button type="button" class="world-in" aria-label="Ближе"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+      <button class="snd" type="button" aria-label="Выключить музыку" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path class="x" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    </div>
+  </div>
+  <audio class="bg-audio" preload="auto"></audio>
+</section>
+
+<section class="block system" id="programs">
+  <div class="wrap">
+    <h2>Проекты</h2>
+    <p class="lede">У каждого проекта своя планета. Нажми, чтобы открыть</p>
+  </div>
+  <div class="wrap stage" id="system-list">
+    <noscript>
+      <ul class="plain">
+        <li><a href="projects/browser.html">Shurupov — браузер на Chromium</a></li>
+        <li><a href="projects/clip.html">Shurupov Clip — видеоредактор на Rust</a></li>
+      </ul>
+    </noscript>
+  </div>
+</section>
+
+<section class="block" id="films">
+  <div class="wrap">
+    <h2>Ролики</h2>
+    <div class="grid">
+      <button class="card film" type="button" data-src="assets/video/ui-promo.mp4" data-poster="assets/video/ui-promo.jpg" data-title="Shurupov — промо браузера">
+        <div class="media"><video data-auto muted loop playsinline preload="none" poster="assets/video/ui-promo.jpg" src="assets/video/ui-promo-preview.mp4"></video><span class="play" aria-hidden="true"></span></div>
+        <div class="body"><div><span class="tag">38 секунд · со звуком</span><h3>Промо браузера</h3><p>Как Shurupov открывает сайты, выбирает страну и меняет темы</p></div></div>
+      </button>
+      <button class="card film" type="button" data-src="assets/video/clip-promo.mp4" data-poster="assets/video/clip-promo.jpg" data-title="Shurupov Clip — промо">
+        <div class="media"><video data-auto muted loop playsinline preload="none" poster="assets/video/clip-promo.jpg" src="assets/video/clip-promo-preview.mp4"></video><span class="play" aria-hidden="true"></span></div>
+        <div class="body"><div><span class="tag">38 секунд · со звуком</span><h3>Промо Shurupov Clip</h3><p>Субтитры, плавные кривые, плагины и экспорт в одном ролике</p></div></div>
+      </button>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog class="player" aria-label="Ролик">
+  <div class="player-box">
+    <video controls playsinline preload="none"></video>
+    <button class="player-x" type="button" aria-label="Закрыть">✕</button>
+  </div>
+</dialog>
+
+<footer class="foot">
+  <div class="wrap"><span>© 2026 Shurupov</span><a href="https://shurupbrowser.github.io">shurupbrowser.github.io</a></div>
+</footer>
+<script src="assets/projects.js"></script>
+<script src="assets/tracks.js"></script>
+<script src="assets/planets.js"></script>
+<script src="assets/main.js"></script>
+<script type="module" src="assets/world.js"></script>
+</body>
+</html>
