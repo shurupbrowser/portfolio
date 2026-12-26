@@ -69,14 +69,14 @@ const eyeT=(()=>{const n=512,c=document.createElement('canvas');c.width=c.height
  x.restore();x.strokeStyle='rgba(20,12,10,.55)';x.lineWidth=5;x.filter='blur(2px)';x.beginPath();x.arc(C,C,I,0,6.3);x.stroke();x.fillStyle='#040303';x.beginPath();x.arc(C,C,I*.40,0,6.3);x.fill();const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=aniso;return t;})();
 const S=(c,r,m=0,x={})=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,vertexColors:true,...x}),E=(c,k)=>{const m=new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),toneMapped:true});m.base=m.color.clone();return m;};
 const ns=k=>new T.Vector2(k,k);
-const blink={eL:{value:V()},eR:{value:V()},b:{value:0},j:{value:0},mC:{value:V(0,1.1995,-.158)}};      // mC: mouth line in bind space (found from the lip tint)
-const lid=m=>{m.onBeforeCompile=q=>{Object.assign(q.uniforms,{eL:blink.eL,eR:blink.eR,bk:blink.b,jy:blink.j,mC:blink.mC});q.vertexShader=q.vertexShader.replace('#include <common>',`#include <common>
- uniform vec3 eL,eR;uniform float bk;vec3 lidm(vec3 p){vec3 e=distance(p,eL)<distance(p,eR)?eL:eR;vec3 d=p-e;float r=length(d);if(r>.0235||d.z>-.002)return p;float a=atan(d.y,-d.z);float w=smoothstep(-.06,.10,a)*(1.-smoothstep(.42,1.05,a))*(1.-smoothstep(.0150,.0235,r))*(1.-smoothstep(.0118,.0165,abs(d.x)));float t=-bk*w*max(0.,.62-abs(d.x)*14.);float c=cos(t),s=sin(t);float fy=-d.z*s+d.y*c,fz=-d.z*c-d.y*s;return e+vec3(d.x,fy,-fz-.0007*bk*w);}
- uniform float jy;uniform vec3 mC;attribute float mi;varying float vMi;
+const blink={eL:{value:V()},eR:{value:V()},b:{value:0},j:{value:0},mC:{value:V(0,1.1995,-.158)},jp:{value:new T.Vector4(.007,.0185,.0034,-.0030)},lk:{value:0}};      // mC: mouth line in bind space (found from the lip tint)
+const lid=m=>{m.onBeforeCompile=q=>{Object.assign(q.uniforms,{eL:blink.eL,eR:blink.eR,bk:blink.b,jy:blink.j,mC:blink.mC,jp:blink.jp,lk:blink.lk});q.vertexShader=q.vertexShader.replace('#include <common>',`#include <common>
+ uniform vec3 eL,eR;uniform float bk,lk;vec3 lidm(vec3 p){vec3 e=distance(p,eL)<distance(p,eR)?eL:eR;vec3 d=p-e;float r=length(d);if(r>.0235||d.z>-.002)return p;float a=atan(d.y,-d.z);float w=smoothstep(-.06,.10,a)*(1.-smoothstep(.42,1.05,a))*(1.-smoothstep(.0150,.0235,r))*(1.-smoothstep(.0118,.0165,abs(d.x)));float w2=smoothstep(.02,-.14,a)*(1.-smoothstep(.40,.95,-a))*(1.-smoothstep(.0150,.0235,r))*(1.-smoothstep(.0118,.0165,abs(d.x)));float t=-bk*w*max(0.,.62-abs(d.x)*14.)+lk*w2*max(0.,1.-abs(d.x)*(60.-90.*lk));float c=cos(t),s=sin(t);float fy=-d.z*s+d.y*c,fz=-d.z*c-d.y*s;return e+vec3(d.x,fy,-fz-.0007*bk*w);}
+ uniform float jy;uniform vec3 mC;uniform vec4 jp;attribute float mi;varying float vMi;
  vec3 joym(vec3 p){if(jy<.001)return p;vec3 d=p-mC;if(abs(d.y)>.07||abs(d.x)>.075||d.z>.03)return p;float ax=abs(d.x),sx=sign(d.x);
-  float wm=exp(-(d.x*d.x/.0009+d.y*d.y/.0004)),wc=exp(-((ax-.024)*(ax-.024)/.00014+(d.y+.001)*(d.y+.001)/.0002)),wl=(1.-smoothstep(.016,.027,ax))*exp(-d.y*d.y/.00008),wk=exp(-((ax-.036)*(ax-.036)/.00026+(d.y-.03)*(d.y-.03)/.00026));
+  float wm=exp(-(d.x*d.x/.0009+d.y*d.y/.0004)),wc=exp(-((ax-.024)*(ax-.024)/.00014+(d.y+.001)*(d.y+.001)/.0002)),wl=(1.-smoothstep(jp.x,jp.y,ax))*exp(-d.y*d.y/.00008),wk=exp(-((ax-.036)*(ax-.036)/.00026+(d.y-.03)*(d.y-.03)/.00026));
   float cu=min(ax/.025,1.15);cu*=cu;float wb=exp(-d.y*d.y/.00022)*(1.-smoothstep(.026,.036,ax));
-  vec3 o=vec3(d.x*.24*wm+sx*.0040*wc,.0060*wc+.0075*cu*wb+.0048*wk+wl*(d.y>.0004?.0044:-.0040)*smoothstep(0.,.0007,abs(d.y-.0004)),.0045*wc+.0030*cu*wb-.0024*wk);return p+o*jy*mix(1.,1.-smoothstep(.016,.030,d.z),mi);}`).replace('#include <begin_vertex>','#include <begin_vertex>\nvMi=mi;transformed=joym(lidm(transformed));');
+  vec3 o=vec3(d.x*.24*wm+sx*.0040*wc,.0060*wc+.0075*cu*wb+.0048*wk+wl*(d.y>.0004?jp.z:jp.w)*smoothstep(0.,.0007,abs(d.y-.0004)),.0045*wc+.0030*cu*wb-.0024*wk);return p+o*jy*mix(1.,1.-smoothstep(.016,.030,d.z),mi);}`).replace('#include <begin_vertex>','#include <begin_vertex>\nvMi=mi;transformed=joym(lidm(transformed));');
  // the inside of the mouth is dark and wet, not skin
  q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying float vMi;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.042,.036),smoothstep(.15,.9,vMi));').replace('#include <opaque_fragment>','outgoingLight*=mix(1.,.62,smoothstep(.15,.9,vMi));\n#include <opaque_fragment>');};return m;};
 const hairV={value:V()};
@@ -201,9 +201,10 @@ const ARM={};for(const s of ['L','R']){const a=rest['uparm'+s].p,b=rest['farm'+s
  ARM[s].f=['f1','f2','f3','f4','th'].map(f=>[0,1,2].map(k=>{const n=f+k+s,e=rest[f+Math.min(2,k+1)+s].p,h=rest[n].p,d=(k<2?e.clone().sub(h):h.clone().sub(rest[f+'1'+s].p)).normalize();return{n,ax:d.clone().cross(Y).normalize()};}));}
 {const sk=human.find(h=>h.name==='human__skin');if(sk){const a=sk.geometry.attributes,P=a.position,I=a.skinIndex,Wt=a.skinWeight,bs=sk.skeleton.bones,hi=bs.indexOf(bones.head),ni=bs.indexOf(bones.neck);
  for(let i=0;i<P.count;i++){const y=P.getY(i),z=P.getZ(i);if(z>.02||y<1.1)continue;const t=clamp((y-(1.135+(z+.13)*.6)+.005)/.025,0,1),k=t*t*(3-2*t);if(!k)continue;
-  let hs=-1,ns=-1;for(let j=0;j<4;j++){const b=I.getComponent(i,j);if(b===hi&&Wt.getComponent(i,j)>0)hs=j;if(b===ni)ns=j;}if(ns<0)continue;const wn=Wt.getComponent(i,ns)*k;
-  if(hs<0){let z0=-1;for(let j=0;j<4;j++)if(Wt.getComponent(i,j)===0)z0=j;if(z0<0){I.setComponent(i,ns,hi);continue;}I.setComponent(i,z0,hi);hs=z0;}
-  Wt.setComponent(i,ns,Wt.getComponent(i,ns)-wn);Wt.setComponent(i,hs,Wt.getComponent(i,hs)+wn);}
+  // the lips and cheeks also hung a little on the collarbones: when the head turned, the mouth slid sideways off the teeth
+  let hs=-1,lo=0;for(let j=0;j<4;j++){if(I.getComponent(i,j)===hi&&Wt.getComponent(i,j)>0)hs=j;if(Wt.getComponent(i,j)<Wt.getComponent(i,lo))lo=j;}
+  if(hs<0){I.setComponent(i,lo,hi);Wt.setComponent(i,lo,0);hs=lo;}
+  let o=0;for(let j=0;j<4;j++)if(j!==hs){const w=Wt.getComponent(i,j)*(1-k);Wt.setComponent(i,j,w);o+=w;}Wt.setComponent(i,hs,1-o);}
  I.needsUpdate=Wt.needsUpdate=true;}}
 const sA=V(),v1=V(),v2=V(),v3=V();
 function reach(s,t,pole,hq){const A=ARM[s],n1='uparm'+s,n2='farm'+s;mPos(bones[n1],sA);v1.copy(t).sub(sA);const r=Math.min(v1.length(),(A.l1+A.l2)*.998);v1.normalize();const x=(r*r+A.l1*A.l1-A.l2*A.l2)/(2*r),h=Math.sqrt(Math.max(0,A.l1*A.l1-x*x));v2.copy(pole).addScaledVector(v1,-pole.dot(v1)).normalize();
@@ -345,7 +346,7 @@ function adapt(ms){if(DBG&&qs.has('noadapt'))return;if(ms>120){acc=cnt=0;skip=8;
  else if(m<17.6){if(++retry>60){retry=0;top=1;}if(scale<top&&++calmN>5){calmN=0;scale=Math.min(top,scale*1.1);size();}}else calmN=0;}
 
 // ---------- every frame
-const colA=new T.Color(),head=QT(),ptr=V(),mPt=V(),mOff=V(),qY=QT(),qX=QT(),look={y:0,p:0,ey:0,ep:0},sac={y:0,p:0,t:0},gzP=V(),gzG=V(),gzD=V(),gzQ=QT(),gzA=QT(),gzB=QT(),gzI=QT();let seeW=0;const GEST={c:-1.4,s:-.6,m:.11,t:0,ts:-.7,st:[.16,.26,.18]};if(DBG)W.GEST=GEST;let time=0,blinkT=2,beat=0,tap=[0,0,0,0,0],tapN=0,landed=A.fall>2,frame=0,wk=0;
+const colA=new T.Color(),head=QT(),ptr=V(),mPt=V(),mOff=V(),qY=QT(),qX=QT(),look={y:0,p:0,ey:0,ep:0},sac={y:0,p:0,t:0},gzP=V(),gzG=V(),gzD=V(),gzQ=QT(),gzA=QT(),gzB=QT(),gzI=QT();let seeW=0;const LID={rest:.03,smile:.05,low:.07,lowS:.08,shut:.38};if(DBG)Object.assign(W,{LID,blink});const GEST={c:-1.4,s:-.6,m:.11,t:0,ts:-.7,st:[.16,.26,.18]};if(DBG)W.GEST=GEST;let time=0,blinkT=2,beat=0,tap=[0,0,0,0,0],tapN=0,landed=A.fall>2,frame=0,wk=0;
 // critically damped: starts softly, stops softly, no jerk when the target jumps
 const damp=(o,k,to,st,dt)=>{const w=2/st,x=w*dt,e=1/(1+x+.48*x*x+.235*x*x*x),c=o[k]-to,vk='_'+k,t=((o[vk]||0)+w*c)*dt;o[vk]=((o[vk]||0)-w*t)*e;o[k]=to+(c+t)*e;};
 const hp=V(),hl=V(),hlv=V(),hq0=QT();let hairOn=false,lean=0,leanT=0,leanN=3,side=1,lastM=0,foot=0,hx=0,hxT=0,shake=0,hello=false;
@@ -387,9 +388,9 @@ function step(dt){
  const gy=see?clamp(ang,-1,1):sac.y*.35,gp=see?clamp(el,-.35,.45):-.10+sac.p*.3,le=1-Math.exp(-dt*(see?4.2:3));look.y+=(gy*.82-look.y)*le;look.p+=(gp*.7-look.p)*le;const ee=1-Math.exp(-dt*26);look.ey+=((see?ang-look.y:sac.y)-look.ey)*ee;look.ep+=((see?el-look.p:sac.p-.05)-look.ep)*ee;
  const ny=look.y,np=look.p-nod*beat*.20-ff*.1;turn('neck',Y,ny*.4);turn('neck',X,np*.4);turn('head',Y,ny*.6);turn('head',X,np*.6+Math.sin(time*.5)*.012-la0*.75);turn('head',Z,Math.sin(time*.37)*.006+grv*.034);
  for(const q of ['eyeL','eyeR']){turn(q,Y,clamp(look.ey,-.55,.55));turn(q,X,clamp(look.ep,-.35,.3));}
- // hello: a wide grin with the eyes shut, the head tipped a little
+ // hello: an even smile with open eyes, the head tipped a little
  const jy=A.wave<2.9&&!calm?sm(Math.min(A.wave/.3,(2.9-A.wave)/.55)):0;blink.j.value=jy;if(teeth)teeth.visible=jy>.05;if(jy){turn('head',Z,jy*.07);turn('head',X,-jy*.04);}
- blinkT-=dt;if(blinkT<-.17)blinkT=1.6+Math.random()*3.6;blink.b.value=Math.max(jy,blinkT<0&&!calm?Math.sin(clamp(-blinkT/.17,0,1)*Math.PI):0);
+ blinkT-=dt;if(blinkT<-.17)blinkT=1.6+Math.random()*3.6;{const rl=LID.rest+jy*LID.smile;const bn=blinkT<0&&!calm?Math.sin(clamp(-blinkT/.17,0,1)*Math.PI):0;blink.lk.value=LID.low+jy*LID.lowS*(1-bn)+LID.shut*bn;blink.b.value=rl+(1-rl)*bn;}if(DBG&&W.noBlink)blinkT=1;
  me.updateMatrixWorld(true);
  // looking at the visitor: each eye aims at the camera itself, so the two meet on it instead of staring past
  seeW+=((see?1:0)-seeW)*(1-Math.exp(-dt*6));
